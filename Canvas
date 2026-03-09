@@ -1,0 +1,375 @@
+import React, { useState, useEffect } from 'react';
+import { Trophy, Calendar, Users, Clock, CheckCircle2, Hash, Swords, Lock, Unlock, Eye, ShieldCheck } from 'lucide-react';
+
+const App = () => {
+  const [view, setView] = useState('public'); // 'public' hoặc 'admin'
+  const [activeTab, setActiveTab] = useState('schedule');
+  const [results, setResults] = useState({}); 
+  const [passInput, setPassInput] = useState('');
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  const MASTER_PASSWORD = '6677';
+
+  const teams = [
+    { id: 1, name: "A Phương & Én" },
+    { id: 2, name: "TT Nguyễn & Vinh Bot" },
+    { id: 3, name: "Chú Bé & Ngọc" },
+    { id: 4, name: "Hoa Vinh & Kam" },
+    { id: 5, name: "Cương & Thư bé" },
+    { id: 6, name: "Khoa & Duyn" },
+    { id: 7, name: "Tuyên & Lan Anh" },
+    { id: 8, name: "Cang & Bảo" }
+  ];
+
+  const schedule = [
+    { round: 1, caA: { sanA: [1, 2], sanB: [3, 4] }, caB: { sanA: [5, 6], sanB: [7, 8] } },
+    { round: 2, caA: { sanA: [1, 3], sanB: [2, 4] }, caB: { sanA: [5, 7], sanB: [6, 8] } },
+    { round: 3, caA: { sanA: [1, 4], sanB: [2, 3] }, caB: { sanA: [5, 8], sanB: [6, 7] } },
+    { round: 4, caA: { sanA: [1, 5], sanB: [2, 6] }, caB: { sanA: [3, 7], sanB: [4, 8] } },
+    { round: 5, caA: { sanA: [1, 6], sanB: [2, 5] }, caB: { sanA: [3, 8], sanB: [4, 7] } },
+    { round: 6, caA: { sanA: [1, 7], sanB: [2, 8] }, caB: { sanA: [3, 5], sanB: [4, 6] } },
+    { round: 7, caA: { sanA: [1, 8], sanB: [2, 7] }, caB: { sanA: [3, 6], sanB: [4, 5] } }
+  ];
+
+  const handleAuth = () => {
+    if (passInput === MASTER_PASSWORD) {
+      setIsAuthenticated(true);
+      setView('admin');
+      setPassInput('');
+    } else {
+      alert("Sai mật khẩu rồi bé iu ơi!");
+    }
+  };
+
+  const handleUpdateMatch = (matchKey, winnerId) => {
+    if (!isAuthenticated) return;
+    setResults(prev => ({
+      ...prev,
+      [matchKey]: { ...prev[matchKey], winnerId }
+    }));
+  };
+
+  const handleScoreChange = (matchKey, teamIdx, value) => {
+    if (!isAuthenticated) return;
+    const score = parseInt(value) || 0;
+    setResults(prev => ({
+      ...prev,
+      [matchKey]: { ...prev[matchKey], [teamIdx === 0 ? 'score1' : 'score2']: score }
+    }));
+  };
+
+  const getTeamName = (id) => teams.find(t => t.id === id)?.name || `Đội ${id}`;
+
+  const getStandings = () => {
+    const standings = teams.map(t => ({ 
+      ...t, 
+      wins: 0, 
+      losses: 0, 
+      pointsDiff: 0, 
+      matchesPlayed: 0 
+    }));
+
+    Object.keys(results).forEach(matchKey => {
+      const res = results[matchKey];
+      if (res.winnerId) {
+        const winner = standings.find(s => s.id === res.winnerId);
+        if (winner) {
+          winner.wins += 1;
+          winner.matchesPlayed += 1;
+        }
+      }
+    });
+
+    return standings.sort((a, b) => b.wins - a.wins);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-100 font-sans text-slate-900 pb-10 relative overflow-x-hidden">
+      {/* Badminton Court Background Elements */}
+      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden opacity-20">
+        {/* Court Lines Simulation */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full border-x-4 border-white/40"></div>
+        <div className="absolute top-1/4 left-0 w-full h-1 bg-white/30"></div>
+        <div className="absolute bottom-1/4 left-0 w-full h-1 bg-white/30"></div>
+        <div className="absolute top-1/2 left-0 w-full h-2 bg-indigo-500/10 -translate-y-1/2"></div>
+        
+        {/* Floating Shuttles (SVG) */}
+        <div className="absolute top-[15%] left-[10%] rotate-45 opacity-20">
+            <ShuttleIcon size={120} />
+        </div>
+        <div className="absolute bottom-[20%] right-[5%] -rotate-12 opacity-10">
+            <ShuttleIcon size={200} />
+        </div>
+        <div className="absolute top-[60%] left-[5%] rotate-[160deg] opacity-10">
+            <ShuttleIcon size={150} />
+        </div>
+      </div>
+
+      {/* Top Bar Navigation */}
+      <nav className="bg-slate-900/95 backdrop-blur-sm text-white px-6 py-3 flex justify-between items-center sticky top-0 z-50 shadow-lg border-b border-indigo-500/30">
+        <div className="flex items-center gap-2">
+          <div className="bg-amber-400 p-1 rounded-lg shadow-[0_0_15px_rgba(251,191,36,0.4)]">
+            <Swords className="w-5 h-5 text-slate-900" />
+          </div>
+          <span className="font-black italic tracking-tighter text-lg uppercase bg-gradient-to-r from-amber-400 to-white bg-clip-text text-transparent">OVC Cup</span>
+        </div>
+        
+        <div className="flex items-center gap-3">
+          {view === 'admin' ? (
+            <button 
+              onClick={() => {setView('public'); setIsAuthenticated(false);}}
+              className="flex items-center gap-2 bg-red-500 hover:bg-red-600 px-4 py-1.5 rounded-full text-xs font-bold transition-all shadow-lg"
+            >
+              <Lock className="w-3.5 h-3.5" /> Thoát Admin
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <input 
+                type="password" 
+                placeholder="Pass..." 
+                value={passInput}
+                onChange={(e) => setPassInput(e.target.value)}
+                className="w-24 bg-slate-800 border border-slate-700 rounded-lg px-3 py-1 text-xs focus:ring-1 focus:ring-amber-400 outline-none text-white"
+              />
+              <button 
+                onClick={handleAuth}
+                className="bg-indigo-600 hover:bg-indigo-700 px-4 py-1.5 rounded-full text-xs font-bold transition-all shadow-lg border border-indigo-400/30"
+              >
+                Quản Trị
+              </button>
+            </div>
+          )}
+        </div>
+      </nav>
+
+      {/* Header Section */}
+      <header className="bg-slate-900 text-white pt-20 pb-32 px-6 text-center relative overflow-hidden">
+        {/* Net Pattern Overlay */}
+        <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: `radial-gradient(#4f46e5 0.5px, transparent 0.5px)`, backgroundSize: '20px 20px' }}></div>
+        
+        <div className="max-w-4xl mx-auto relative z-10">
+          <div className="inline-flex items-center gap-2 bg-indigo-500/20 backdrop-blur-md px-4 py-1 rounded-full mb-6 border border-indigo-400/30">
+            {view === 'admin' ? <ShieldCheck className="w-4 h-4 text-green-400" /> : <Eye className="w-4 h-4 text-amber-400" />}
+            <span className="text-[10px] font-black tracking-widest uppercase">
+              {view === 'admin' ? "Chế độ Quản Trị Viên" : "Chế độ Thành Viên"}
+            </span>
+          </div>
+          <h1 className="text-6xl md:text-8xl font-black mb-4 tracking-tighter uppercase italic drop-shadow-[0_5px_15px_rgba(0,0,0,0.5)]">
+             OVC <span className="text-amber-400">Badminton</span> 🏸
+          </h1>
+          <p className="text-indigo-200 text-xl font-medium max-w-lg mx-auto leading-relaxed italic">
+            "Sân đấu rực lửa - Gia đình gắn kết"
+          </p>
+        </div>
+      </header>
+
+      {/* Tab Selector */}
+      <div className="max-w-5xl mx-auto -mt-12 px-4 relative z-20">
+        <div className="bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl p-2 flex gap-2 border border-slate-200">
+          <button onClick={() => setActiveTab('schedule')} className={`flex-1 flex items-center justify-center py-5 rounded-2xl font-black text-sm transition-all ${activeTab === 'schedule' ? 'bg-indigo-600 text-white shadow-xl scale-[1.03] ring-4 ring-indigo-500/20' : 'text-slate-500 hover:bg-slate-50'}`}>
+            <Calendar className="w-5 h-5 mr-2" /> LỊCH THI ĐẤU
+          </button>
+          <button onClick={() => setActiveTab('standings')} className={`flex-1 flex items-center justify-center py-5 rounded-2xl font-black text-sm transition-all ${activeTab === 'standings' ? 'bg-indigo-600 text-white shadow-xl scale-[1.03] ring-4 ring-indigo-500/20' : 'text-slate-500 hover:bg-slate-50'}`}>
+            <Trophy className="w-5 h-5 mr-2" /> BẢNG XẾP HẠNG
+          </button>
+          <button onClick={() => setActiveTab('teams')} className={`flex-1 flex items-center justify-center py-5 rounded-2xl font-black text-sm transition-all ${activeTab === 'teams' ? 'bg-indigo-600 text-white shadow-xl scale-[1.03] ring-4 ring-indigo-500/20' : 'text-slate-500 hover:bg-slate-50'}`}>
+            <Users className="w-5 h-5 mr-2" /> DANH SÁCH ĐỘI
+          </button>
+        </div>
+      </div>
+
+      <main className="max-w-5xl mx-auto mt-16 px-4 relative z-10">
+        {/* Schedule View */}
+        {activeTab === 'schedule' && (
+          <div className="space-y-14">
+            {schedule.map((item) => (
+              <div key={item.round} className="relative">
+                <div className="flex items-center gap-4 mb-8">
+                  <span className="bg-slate-900 text-white px-6 py-2 rounded-xl font-black italic text-base shadow-lg transform -skew-x-12">LƯỢT {item.round}</span>
+                  <div className="h-1 flex-1 bg-gradient-to-r from-slate-900 to-transparent rounded-full opacity-10"></div>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                  {/* Ca A */}
+                  <div className="space-y-5">
+                    <div className="flex items-center gap-3 px-2 border-l-4 border-indigo-600">
+                      <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest flex items-center">
+                        <Clock className="w-4 h-4 mr-2 text-indigo-600" /> Ca A
+                      </h3>
+                    </div>
+                    <div className="space-y-4">
+                      <MatchCard matchKey={`r${item.round}aA_sanA`} teams={item.caA.sanA} court="Sân A" results={results} onWin={handleUpdateMatch} getTeamName={getTeamName} onScoreChange={handleScoreChange} isAdmin={view === 'admin'} />
+                      <MatchCard matchKey={`r${item.round}aA_sanB`} teams={item.caA.sanB} court="Sân B" results={results} onWin={handleUpdateMatch} getTeamName={getTeamName} onScoreChange={handleScoreChange} isAdmin={view === 'admin'} />
+                    </div>
+                  </div>
+
+                  {/* Ca B */}
+                  <div className="space-y-5">
+                    <div className="flex items-center gap-3 px-2 border-l-4 border-emerald-500">
+                      <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest flex items-center">
+                        <Clock className="w-4 h-4 mr-2 text-emerald-500" /> Ca B
+                      </h3>
+                    </div>
+                    <div className="space-y-4">
+                      <MatchCard matchKey={`r${item.round}aB_sanA`} teams={item.caB.sanA} court="Sân A" results={results} onWin={handleUpdateMatch} getTeamName={getTeamName} color="emerald" onScoreChange={handleScoreChange} isAdmin={view === 'admin'} />
+                      <MatchCard matchKey={`r${item.round}aB_sanB`} teams={item.caB.sanB} court="Sân B" results={results} onWin={handleUpdateMatch} getTeamName={getTeamName} color="emerald" onScoreChange={handleScoreChange} isAdmin={view === 'admin'} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Standings View */}
+        {activeTab === 'standings' && (
+          <div className="bg-white/90 backdrop-blur-sm rounded-[2.5rem] shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="bg-slate-900 p-10 text-white relative">
+                <div className="absolute top-0 right-0 p-4 opacity-10 rotate-12">
+                    <Trophy size={120} />
+                </div>
+              <h2 className="text-4xl font-black italic uppercase flex items-center tracking-tighter relative z-10">
+                <Trophy className="mr-4 w-10 h-10 text-amber-400 animate-pulse" /> Bảng Vinh Danh
+              </h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="bg-slate-50 border-b text-xs font-black text-slate-400 uppercase tracking-[0.2em]">
+                    <th className="px-10 py-6">Hạng</th>
+                    <th className="px-6 py-6">Đội Hình</th>
+                    <th className="px-4 py-6 text-center">Số Trận Thắng</th>
+                    <th className="px-4 py-6 text-center">Danh Hiệu</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {getStandings().map((team, index) => (
+                    <tr key={team.id} className={`${index === 0 ? 'bg-amber-50/60' : 'hover:bg-slate-50/50'} transition-colors`}>
+                      <td className="px-10 py-8">
+                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black text-xl shadow-inner ${index === 0 ? 'bg-gradient-to-br from-amber-300 to-amber-500 text-white shadow-amber-200 rotate-6 scale-110' : 'bg-slate-100 text-slate-400'}`}>
+                          {index + 1}
+                        </div>
+                      </td>
+                      <td className="px-6 py-8">
+                          <div className="font-black text-slate-900 text-xl uppercase italic tracking-tight">{team.name}</div>
+                      </td>
+                      <td className="px-4 py-8 text-center">
+                          <span className="text-3xl font-black text-indigo-600 drop-shadow-sm">{team.wins}</span>
+                      </td>
+                      <td className="px-4 py-8 text-center">
+                        {index === 0 ? (
+                            <span className="bg-amber-400 text-slate-900 text-[10px] font-black px-4 py-1.5 rounded-full uppercase shadow-md animate-bounce inline-block">Vô Đối</span>
+                        ) : index < 3 ? (
+                            <span className="bg-slate-900 text-white text-[10px] font-black px-4 py-1.5 rounded-full uppercase">Top Chiến Hạm</span>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Teams View */}
+        {activeTab === 'teams' && (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            {teams.map((team) => (
+              <div key={team.id} className="bg-white/80 backdrop-blur-sm p-8 rounded-[2.5rem] border border-slate-200 text-center shadow-xl hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 group">
+                <div className="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-[1.5rem] flex items-center justify-center mx-auto mb-6 font-black group-hover:bg-indigo-600 group-hover:text-white transition-colors shadow-inner">
+                  <Hash className="w-6 h-6" />
+                </div>
+                <h3 className="font-black text-slate-800 text-lg uppercase leading-tight tracking-tight italic">{team.name}</h3>
+              </div>
+            ))}
+          </div>
+        )}
+      </main>
+
+      <footer className="mt-24 text-center px-6">
+        <div className="inline-block px-12 py-5 bg-slate-900 text-white rounded-[2rem] font-black text-xs tracking-[0.5em] uppercase border-b-8 border-amber-400 shadow-2xl">
+           OVC BADMINTON FEDERATION 
+        </div>
+        <p className="mt-8 text-slate-500 font-bold text-sm italic uppercase tracking-widest">
+          Phát triển riêng cho: <span className="text-indigo-600">Bé Iu 💖</span>
+        </p>
+      </footer>
+    </div>
+  );
+};
+
+// SVG Icon for Shuttlecock background
+const ShuttleIcon = ({ size = 100 }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="text-indigo-500/20">
+        <path d="M7 10l5-8 5 8" />
+        <path d="M4 14l8-12 8 12" />
+        <path d="M2 18l10-16 10 16" />
+        <circle cx="12" cy="19" r="3" />
+        <path d="M12 16v6" />
+        <path d="M9 22h6" />
+    </svg>
+);
+
+const MatchCard = ({ matchKey, teams, court, results, onWin, getTeamName, color="indigo", onScoreChange, isAdmin }) => {
+  const res = results[matchKey] || {};
+  const isWon1 = res.winnerId === teams[0];
+  const isWon2 = res.winnerId === teams[1];
+  
+  const accent = color === "indigo" ? "bg-indigo-600" : "bg-emerald-600";
+  const ring = color === "indigo" ? "ring-indigo-200 shadow-indigo-100" : "ring-emerald-200 shadow-emerald-100";
+
+  return (
+    <div className={`bg-white/95 backdrop-blur-sm p-5 rounded-[2rem] border-2 shadow-xl flex flex-col gap-4 relative overflow-hidden transition-all ${isAdmin ? 'hover:border-indigo-400 hover:scale-[1.02]' : 'border-slate-100'}`}>
+      <div className="flex justify-between items-center opacity-30">
+        <span className="text-[10px] font-black uppercase tracking-widest italic">{court}</span>
+        <Swords className="w-4 h-4" />
+      </div>
+
+      <div className="space-y-3 relative z-10">
+        {/* Đội 1 */}
+        <div className="flex items-center gap-3">
+          {isAdmin ? (
+            <>
+              <button 
+                onClick={() => onWin(matchKey, teams[0])}
+                className={`flex-1 py-4 px-5 rounded-2xl text-[12px] font-black transition-all flex items-center justify-between uppercase ${isWon1 ? `${accent} text-white shadow-xl ring-4 ${ring}` : 'bg-slate-50 text-slate-700 border border-slate-100 hover:bg-slate-100'}`}
+              >
+                <span className="truncate">{getTeamName(teams[0])}</span>
+                {isWon1 && <CheckCircle2 className="w-5 h-5 flex-shrink-0 animate-pulse" />}
+              </button>
+              <input type="number" placeholder="0" value={res.score1 || ''} onChange={(e) => onScoreChange(matchKey, 0, e.target.value)} className="w-12 h-12 bg-white border-2 border-slate-200 rounded-xl text-center font-black text-sm focus:border-indigo-500 outline-none" />
+            </>
+          ) : (
+            <div className={`flex-1 py-4 px-5 rounded-2xl text-[12px] font-black flex items-center justify-between uppercase ${isWon1 ? 'bg-indigo-50 text-indigo-700 border-2 border-indigo-200 shadow-md' : 'bg-slate-50 text-slate-400 border border-slate-100 opacity-80'}`}>
+              <span className="truncate">{getTeamName(teams[0])}</span>
+              <span className="font-mono text-xl">{res.score1 || 0}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Đội 2 */}
+        <div className="flex items-center gap-3">
+          {isAdmin ? (
+            <>
+              <button 
+                onClick={() => onWin(matchKey, teams[1])}
+                className={`flex-1 py-4 px-5 rounded-2xl text-[12px] font-black transition-all flex items-center justify-between uppercase ${isWon2 ? `${accent} text-white shadow-xl ring-4 ${ring}` : 'bg-slate-50 text-slate-700 border border-slate-100 hover:bg-slate-100'}`}
+              >
+                <span className="truncate">{getTeamName(teams[1])}</span>
+                {isWon2 && <CheckCircle2 className="w-5 h-5 flex-shrink-0 animate-pulse" />}
+              </button>
+              <input type="number" placeholder="0" value={res.score2 || ''} onChange={(e) => onScoreChange(matchKey, 1, e.target.value)} className="w-12 h-12 bg-white border-2 border-slate-200 rounded-xl text-center font-black text-sm focus:border-indigo-500 outline-none" />
+            </>
+          ) : (
+            <div className={`flex-1 py-4 px-5 rounded-2xl text-[12px] font-black flex items-center justify-between uppercase ${isWon2 ? 'bg-indigo-50 text-indigo-700 border-2 border-indigo-200 shadow-md' : 'bg-slate-50 text-slate-400 border border-slate-100 opacity-80'}`}>
+              <span className="truncate">{getTeamName(teams[1])}</span>
+              <span className="font-mono text-xl">{res.score2 || 0}</span>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default App;
